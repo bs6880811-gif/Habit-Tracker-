@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Habit Tracker</title>
+  <style>
+    /* ===================== BASE ===================== */
+*{
+  box-sizing:border-box;
+}
+.habit-title{
+  flex:1;
+  word-break:break-word;
+  margin-right:10px;
+}
+input{
+  width:100%;
+}
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: "Arial", sans-serif;
+  background: radial-gradient(circle at top, #0b0f1a, #05070d);
+  color: white;
+  display: flex;
+  justify-content: center;
+}
+
+/* ===================== CONTAINER ===================== */
+.container {
+  width: 100%;
+  max-width: 420px;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 0 30px rgba(0, 255, 200, 0.08);
+}
+
+/* ===================== TITLE ===================== */
+h1 {
+  text-align: center;
+  font-size: 22px;
+  color: #00ffd5;
+  text-shadow: 0 0 10px #00ffd5;
+  margin-bottom: 10px;
+}
+
+/* ===================== DATE ===================== */
+#current-date,
+#current-day {
+  text-align: center;
+  font-size: 13px;
+  color: #9ca3af;
+  margin-bottom: 3px;
+}
+
+/* ===================== STATS ===================== */
+#stat-section {
+  background: rgba(0, 255, 213, 0.05);
+  border: 1px solid rgba(0, 255, 213, 0.2);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 12px 0;
+}
+
+#stat-section p {
+  margin: 5px 0;
+  font-weight: bold;
+  color: #e5e7eb;
+}
+
+/* ===================== INPUT ===================== */
+input {
+  max-width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #00ffd5;
+  background: rgba(0, 0, 0, 0.4);
+  color: white;
+  outline: none;
+}
+
+/* ===================== ADD BUTTON ===================== */
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #00ffd5, #00a3ff);
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+button:hover {
+  transform: scale(1.02);
+  box-shadow: 0 0 15px #00ffd5;
+}
+
+/* ===================== HABIT ITEM ===================== */
+#habit-list div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 10px;
+  margin-top: 8px;
+  border-radius: 12px;
+  border-left: 3px solid #00ffd5;
+}
+
+/* small buttons inside habit */
+#habit-list button {
+  width: auto;
+  padding: 5px 10px;
+  margin-left: 5px;
+  font-size: 12px;
+}
+
+/* ===================== PROGRESS BAR ===================== */
+#progress-container {
+  width: 100%;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  margin-top: 15px;
+  overflow: hidden;
+}
+
+#progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #00ffd5, #00a3ff);
+  transition: width 0.4s ease;
+  box-shadow: 0 0 10px #00ffd5;
+}
+
+/* ===================== MOBILE FIX ===================== */
+@media (max-width: 500px) {
+  .container {
+    width: 95%;
+    padding: 15px;
+  }
+  .reset-btn{
+  width:40px;
+  height:40px;
+  padding:0;
+  margin:0;
+  float:right;
+  font-size:18px;
+  border-radius:50%;
+}
+}
+
+  </style>
+</head>
+<body>
+  <div class ="container">
+  
+	<h1>Habit Tracker</h1>
+	<section id="current-date"></section>
+	<section id="current-day"></section>
+	
+	<section id ="stat-section">
+	  <p id="rank">Rank : E</p>
+
+<button id="resetBtn" class="reset-btn">
+  🗑️
+</button>
+	<p id ="level">level : 1</p>
+	<p id ="xp">xp :0</p>
+  <p id="xp-progress">0 / 100 XP</p>
+	</section>
+	<section id ="habit-section">
+	<input type ="text" id ="habit-input"
+	placeholder ="Habit Name">
+	<br><br>
+	<button id ="addBtn">Add Habit</button>
+	</section>
+	<section id="habit-list"></section>
+	<p>Habit list</p>
+	<p id="streak">streak : 0</p>
+	<div id = "progress-container">
+	  <div id ="progress-bar"></div>
+	</div>
+	</div>
+	<script>
+// ===================== DATA =====================
+let xp = Number(localStorage.getItem("xp")) || 0;
+let habits = JSON.parse(localStorage.getItem("habits")) || [];
+let completed = JSON.parse(localStorage.getItem("completed")) || [];
+
+let lastDate = localStorage.getItem("lastDate") || "";
+let streak = Number(localStorage.getItem("streak")) || 0;
+
+// single source of truth for today
+let today = new Date().toDateString();
+
+
+// ===================== DOM =====================
+const xpText = document.getElementById("xp");
+const levelText = document.getElementById("level");
+const habitInput = document.getElementById("habit-input");
+const addBtn = document.getElementById("addBtn");
+const habitList = document.getElementById("habit-list");
+const progressBar = document.getElementById("progress-bar");
+
+const dateBox = document.getElementById("current-date");
+const dayBox = document.getElementById("current-day");
+
+const streakText=
+document.getElementById("streak");
+const rankText = document.getElementById("rank");
+const resetBtn = document.getElementById("resetBtn");
+
+
+// ===================== DATE UI (FIX DAY DUPLICATE) =====================
+function renderDate() {
+  const now = new Date();
+
+  dateBox.textContent = now.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+
+  dayBox.textContent = now.toLocaleDateString("en-IN", {
+    weekday: "long"
+  });
+}
+
+
+// ===================== LEVEL SYSTEM =====================
+function getLevel() {
+  return Math.floor(xp / 100) + 1;
+}
+
+
+// ===================== PROGRESS BAR =====================
+function updateProgress() {
+  let percent = xp % 100;
+  if (percent === 0 && xp > 0) percent = 100;
+  progressBar.style.width = percent + "%";
+}
+
+
+// ===================== STREAK SYSTEM =====================
+function updateStreak() {
+  if (lastDate !== today) {
+    streak += 1;
+    lastDate = today;
+
+    localStorage.setItem("streak", streak);
+    localStorage.setItem("lastDate", lastDate);
+    streakText.textContent = "streak : " + streak;
+  }
+}
+
+
+// ===================== DAILY RESET =====================
+function checkDailyReset() {
+  const savedDate = localStorage.getItem("savedDate");
+
+  if (savedDate !== today) {
+    xp = 0;
+    habits = [];
+    completed = [];
+
+    localStorage.setItem("xp", 0);
+    localStorage.setItem("habits", JSON.stringify([]));
+    localStorage.setItem("completed", JSON.stringify([]));
+    localStorage.setItem("savedDate", today);
+
+    habitList.innerHTML = "";
+  }
+}
+function showLevelUpPopup() {
+  const popup = document.createElement("div");
+
+  popup.textContent = "✨ LEVEL UP! ARISE! ✨";
+
+  popup.style.position = "fixed";
+  popup.style.top = "50%";
+  popup.style.left = "50%";
+  popup.style.transform = "translate(-50%, -50%)";
+  popup.style.fontSize = "28px";
+  popup.style.fontWeight = "bold";
+  popup.style.color = "#00ffd5";
+
+  document.body.appendChild(popup);
+
+  setTimeout(() => {
+    popup.remove();
+  }, 2000);
+}
+
+// ===================== UI RENDER =====================
+function renderStats() {
+  xpText.textContent = "xp : " + xp;
+  levelText.textContent = "level : " + getLevel();
+  rankText.textContent = "Rank : " + getRank();
+  updateProgress();
+  let currentXP = xp % 100;
+
+if (currentXP === 0 && xp > 0) {
+  currentXP = 100;
+}
+
+document.getElementById("xp-progress").textContent =
+currentXP + " / 100 XP";
+}
+
+
+// ===================== HABIT ITEM =====================
+function createHabitItem(habitName) {
+
+  const item = document.createElement("div");
+
+  const title = document.createElement("span");
+  title.textContent = habitName;
+  title.classList.add("habit-title");
+
+  const completeBtn = document.createElement("button");
+  completeBtn.textContent = "✓";
+
+  const deleteBtn = document.createElement("button");
+  deleteBtn.textContent = "Delete";
+
+  if (completed.includes(habitName)) {
+    title.style.color = "green";
+    completeBtn.disabled = true;
+  }
+
+  // COMPLETE
+  completeBtn.addEventListener("click", () => {
+
+    if (completed.includes(habitName)) return;
+
+    const oldLevel = getLevel();
+
+    title.style.color = "green";
+    completeBtn.disabled = true;
+
+    xp += 10;
+    completed.push(habitName);
+
+    localStorage.setItem("xp", xp);
+    localStorage.setItem("completed",
+      JSON.stringify(completed));
+
+    // XP Popup
+    const popup = document.createElement("div");
+    popup.textContent = "+10 XP ⚡";
+    popup.style.position = "fixed";
+    popup.style.top = "50%";
+    popup.style.left = "50%";
+    popup.style.transform =
+      "translate(-50%,-50%)";
+    popup.style.color = "#00ffd5";
+    popup.style.fontSize = "24px";
+    popup.style.fontWeight = "bold";
+
+    document.body.appendChild(popup);
+
+    setTimeout(() => {
+      popup.remove();
+    }, 1000);
+
+    // LEVEL UP
+    if (getLevel() > oldLevel) {
+      showLevelUpPopup();
+    }
+
+    renderStats();
+    updateStreak();
+  });
+
+  // DELETE
+  deleteBtn.addEventListener("click", () => {
+
+    item.remove();
+
+    habits = habits.filter(
+      h => h !== habitName
+    );
+
+    completed = completed.filter(
+      h => h !== habitName
+    );
+
+    localStorage.setItem(
+      "habits",
+      JSON.stringify(habits)
+    );
+
+    localStorage.setItem(
+      "completed",
+      JSON.stringify(completed)
+    );
+  });
+
+  item.appendChild(title);
+  item.appendChild(completeBtn);
+  item.appendChild(deleteBtn);
+
+  habitList.appendChild(item);
+}
+  
+// ===================== ADD HABIT =====================
+addBtn.addEventListener("click", () => {
+  const habitName = habitInput.value.trim();
+  if (habits.includes(habitName)) {
+    alert("Habit already exit");
+    return;
+  }
+
+  habits.push(habitName);
+  localStorage.setItem("habits", JSON.stringify(habits));
+
+  createHabitItem(habitName);
+  habitInput.value = "";
+});
+function getRank() {
+  const level = getLevel();
+
+  if (level >= 50) return "S";
+  if (level >= 31) return "A";
+  if (level >= 21) return "B";
+  if (level >= 11) return "C";
+  if (level >= 6) return "D";
+
+  return "E";
+}
+resetBtn.addEventListener("click", () => {
+
+  if (!confirm("Reset all data?")) return;
+
+  localStorage.clear();
+
+  xp = 0;
+  habits = [];
+  completed = [];
+  streak = 0;
+
+  habitList.innerHTML = "";
+
+  renderStats();
+  streakText.textContent = "🔥 Streak : 0";
+});
+
+
+// ===================== INIT APP =====================
+function init() {
+  checkDailyReset();
+  renderDate();
+  renderStats();
+
+  habits.forEach(createHabitItem);
+  streakText.textContent = "🔥 Streak : " + streak;
+}
+
+init();
+
+
+	</script>
+	
+</body>
+</html>
